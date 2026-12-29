@@ -17,7 +17,8 @@ Actions job updates the tools and packages, runs every check, and commits the re
 
 Install [mise](https://mise.jdx.dev/getting-started.html) and
 [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise), so the tools
-are on `PATH` inside the project. With direnv, run `direnv allow` in the project instead.
+are on `PATH` inside the project. If you use direnv instead, run `direnv allow` after
+`mise install --locked` below.
 
 Create the repository with the [GitHub CLI](https://cli.github.com/), or click **Use this template**
 on GitHub and clone the result:
