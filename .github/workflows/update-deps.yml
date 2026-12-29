@@ -6,42 +6,41 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  actions: write # start CI
+  contents: write # push the update
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    name: Update Dependencies
+    # macOS, so a bump to a release without macOS builds fails here instead of
+    # landing a lockfile that `mise install --locked` rejects on a Mac.
+    runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
-        with:
-          version: '2026.10.4'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
 
       - name: Update mise toolchain pins and lockfile
-        run: mise upgrade --bump
+        run: mise upgrade --bump && mise install --locked
 
-      - name: Update Python dependencies
-        run: |
-          uv lock --upgrade
-          uv sync
+      - name: Update Python packages
+        # Through mise, because PATH still points at the uv from before the upgrade.
+        run: mise exec -- uv lock --upgrade
 
       - name: Verify
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-          uv run ty check
-          uv run pytest
+        run: mise run check
 
-      - name: Create PR
-        uses: peter-evans/create-pull-request@v7
-        with:
-          commit-message: "chore: weekly dependency updates"
-          title: "chore: weekly dependency updates"
-          branch: chore/update-deps
-          body: |
-            Automated weekly dependency updates:
-            - `uv lock --upgrade`
-            - `mise upgrade --bump` (toolchain pins and `mise.lock`)
-          delete-branch: true
+      - name: Commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: weekly dependency updates"
+            git push
+            # GitHub starts no workflow for a push made with the job's own token.
+            gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
+          fi
