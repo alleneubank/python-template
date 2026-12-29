@@ -12,13 +12,6 @@ pre-commit:
       run: uv run ty check
 
 pre-push:
-  parallel: true
   commands:
-    lint:
-      run: uv run ruff check .
-    format:
-      run: uv run ruff format --check .
-    typecheck:
-      run: uv run ty check
-    test:
-      run: uv run pytest
+    check:
+      run: mise run check

@@ -2,13 +2,20 @@
 lockfile = true
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-x64", "macos-arm64"]
 
-# uv installs and manages Python itself (`[tool.uv] managed = true`, .python-version),
-# so mise provides no Python. ruff and ty are also dev dependencies in uv.lock;
-# `uv run` uses those, while these binaries serve editors and direct invocation.
+# uv installs Python (.python-version), ruff, ty and pytest (uv.lock).
 [tools]
-"aqua:astral-sh/uv" = "0.13.1"
-"aqua:astral-sh/ruff" = "0.17.0"
-"aqua:astral-sh/ty" = "0.0.88"
-"aqua:evilmartians/lefthook" = "2.2.2"
+"aqua:astral-sh/uv" = "0.14.0"
+"aqua:evilmartians/lefthook" = "2.3.3"
 "aqua:jqlang/jq" = "1.8.2"
-"aqua:BurntSushi/ripgrep" = "15.2.0"
+"aqua:BurntSushi/ripgrep" = "16.0.0"
+
+[tasks.check]
+description = "Lockfile, lint, format, types, tests, build"
+run = [
+  "uv sync --locked",
+  "uv run ruff check .",
+  "uv run ruff format --check .",
+  "uv run ty check",
+  "uv run pytest",
+  "uv build --all-packages --clear",
+]
